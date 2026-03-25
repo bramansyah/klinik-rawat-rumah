@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klinik Rawat di Rumah - Sistem Manajemen Data Pasien</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- SheetJS library untuk export Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+    <!-- ==================== LOGIN PAGE ==================== -->
+    <div id="loginPage" class="login-page">
+        <div class="login-card">
+            <div class="login-logo">
+                <svg viewBox="0 0 64 64" width="64" height="64">
+                    <circle cx="32" cy="32" r="30" fill="var(--primary)" opacity="0.15"/>
+                    <path d="M32 12 L32 52 M12 32 L52 32" stroke="var(--primary)" stroke-width="6" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h1>Klinik Rawat di Rumah</h1>
+            <p class="login-subtitle">Sistem Manajemen Data Pasien</p>
+            <form id="loginForm" onsubmit="return handleLogin(event)">
+                <div class="form-group">
+                    <label for="loginUser">Username</label>
+                    <input type="text" id="loginUser" placeholder="Masukkan username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="loginPass">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="loginPass" placeholder="Masukkan password" required autocomplete="current-password">
+                        <button type="button" class="toggle-pass" onclick="togglePassword()">👁</button>
+                    </div>
+                </div>
+                <p id="loginError" class="error-msg" style="display:none;">Username atau password salah!</p>
+                <button type="submit" class="btn btn-primary btn-full">Masuk</button>
+            </form>
+            <p class="login-hint">Demo: admin / admin123</p>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP ==================== -->
+    <div id="mainApp" class="app-container" style="display:none;">
+
+        <!-- HEADER / NAVBAR -->
+        <header class="app-header">
+            <div class="header-left">
+                <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">
+                    <span></span><span></span><span></span>
+                </button>
+                <div class="brand">
+                    <svg viewBox="0 0 40 40" width="32" height="32">
+                        <circle cx="20" cy="20" r="18" fill="var(--primary)" opacity="0.2"/>
+                        <path d="M20 8 L20 32 M8 20 L32 20" stroke="var(--primary)" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                    <span>Klinik Rawat di Rumah</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn-icon" onclick="toggleDarkMode()" title="Dark Mode" aria-label="Toggle dark mode">
+                    <span id="darkModeIcon">🌙</span>
+                </button>
+                <div class="user-info">
+                    <span id="currentUser">admin</span>
+                    <button class="btn btn-sm btn-outline" onclick="handleLogout()">Keluar</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="sidebar">
+            <nav>
+                <ul>
+                    <li>
+                        <a href="#" class="nav-link active" data-page="dashboard" onclick="navigateTo('dashboard')">
+                            <span class="nav-icon">📊</span> Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link" data-page="patients" onclick="navigateTo('patients')">
+                            <span class="nav-icon">👥</span> Data Pasien
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link" data-page="add" onclick="navigateTo('add')">
+                            <span class="nav-icon">➕</span> Tambah Pasien
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <!-- ===== DASHBOARD PAGE ===== -->
+            <section id="pageDashboard" class="page active">
+                <h2 class="page-title">Dashboard</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:var(--primary-light); color:var(--primary);">👥</div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="statTotal">0</span>
+                            <span class="stat-label">Total Pasien</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#dcfce7; color:#16a34a;">✅</div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="statAktif">0</span>
+                            <span class="stat-label">Pasien Aktif</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#fef3c7; color:#d97706;">📋</div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="statSelesai">0</span>
+                            <span class="stat-label">Selesai Perawatan</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#ede9fe; color:#7c3aed;">📅</div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="statHariIni">0</span>
+                            <span class="stat-label">Kunjungan Hari Ini</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Recent patients -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Pasien Terbaru</h3>
+                        <button class="btn btn-sm btn-primary" onclick="navigateTo('patients')">Lihat Semua</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nama</th>
+                                    <th>Tgl Kunjungan</th>
+                                    <th>Keluhan</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentPatientsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== DATA PASIEN PAGE ===== -->
+            <section id="pagePatients" class="page">
+                <div class="page-header">
+                    <h2 class="page-title">Data Pasien</h2>
+                    <div class="page-actions">
+                        <button class="btn btn-primary" onclick="navigateTo('add')">+ Tambah Pasien</button>
+                        <button class="btn btn-outline" onclick="exportToExcel()">📥 Export Excel</button>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filters-bar">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchInput" placeholder="Cari nama atau keluhan..." oninput="renderPatients()">
+                    </div>
+                    <div class="filter-group">
+                        <select id="filterStatus" onchange="renderPatients()">
+                            <option value="">Semua Status</option>
+                            <option value="aktif">Aktif</option>
+                            <option value="selesai">Selesai</option>
+                        </select>
+                        <input type="date" id="filterDateFrom" onchange="renderPatients()" title="Dari tanggal">
+                        <input type="date" id="filterDateTo" onchange="renderPatients()" title="Sampai tanggal">
+                        <button class="btn btn-sm btn-outline" onclick="clearFilters()">Reset Filter</button>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nama</th>
+                                    <th>Tgl Kunjungan</th>
+                                    <th>Keluhan</th>
+                                    <th>Diagnosa</th>
+                                    <th>Tindakan</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="patientsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyState" class="empty-state" style="display:none;">
+                        <p>📭 Tidak ada data pasien ditemukan.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== TAMBAH / EDIT PASIEN PAGE ===== -->
+            <section id="pageAdd" class="page">
+                <h2 class="page-title" id="formTitle">Tambah Pasien Baru</h2>
+                <div class="card form-card">
+                    <form id="patientForm" onsubmit="return handleSubmitPatient(event)">
+                        <input type="hidden" id="editId">
+
+                        <div class="form-grid">
+                            <!-- Identitas -->
+                            <fieldset>
+                                <legend>Identitas Pasien</legend>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="namaLengkap">Nama Lengkap <span class="req">*</span></label>
+                                        <input type="text" id="namaLengkap" required placeholder="Masukkan nama lengkap">
+                                        <small class="field-error" id="errNama"></small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="umur">Umur <span class="req">*</span></label>
+                                        <input type="number" id="umur" required min="0" max="150" placeholder="Tahun">
+                                        <small class="field-error" id="errUmur"></small>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="jenisKelamin">Jenis Kelamin <span class="req">*</span></label>
+                                        <select id="jenisKelamin" required>
+                                            <option value="">-- Pilih --</option>
+                                            <option value="Laki-laki">Laki-laki</option>
+                                            <option value="Perempuan">Perempuan</option>
+                                        </select>
+                                        <small class="field-error" id="errJK"></small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="nomorHP">Nomor HP <span class="req">*</span></label>
+                                        <input type="tel" id="nomorHP" required placeholder="08xxxxxxxxxx" pattern="^08[0-9]{8,13}$">
+                                        <small class="field-error" id="errHP"></small>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="alamat">Alamat <span class="req">*</span></label>
+                                    <textarea id="alamat" required rows="2" placeholder="Masukkan alamat lengkap"></textarea>
+                                    <small class="field-error" id="errAlamat"></small>
+                                </div>
+                            </fieldset>
+
+                            <!-- Kunjungan -->
+                            <fieldset>
+                                <legend>Data Kunjungan</legend>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="tanggalKunjungan">Tanggal Kunjungan <span class="req">*</span></label>
+                                        <input type="date" id="tanggalKunjungan" required>
+                                        <small class="field-error" id="errTgl"></small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="statusPasien">Status Pasien <span class="req">*</span></label>
+                                        <select id="statusPasien" required>
+                                            <option value="aktif">Aktif</option>
+                                            <option value="selesai">Selesai</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="keluhan">Keluhan <span class="req">*</span></label>
+                                    <textarea id="keluhan" required rows="2" placeholder="Deskripsikan keluhan pasien"></textarea>
+                                    <small class="field-error" id="errKeluhan"></small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="diagnosa">Diagnosa <span class="req">*</span></label>
+                                    <textarea id="diagnosa" required rows="2" placeholder="Hasil diagnosa"></textarea>
+                                    <small class="field-error" id="errDiagnosa"></small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="tindakan">Tindakan / Perawatan <span class="req">*</span></label>
+                                    <textarea id="tindakan" required rows="2" placeholder="Tindakan yang dilakukan"></textarea>
+                                    <small class="field-error" id="errTindakan"></small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="obat">Obat yang Diberikan</label>
+                                    <textarea id="obat" rows="2" placeholder="Nama obat dan dosis"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label for="catatan">Catatan Tambahan</label>
+                                    <textarea id="catatan" rows="2" placeholder="Catatan lainnya (opsional)"></textarea>
+                                </div>
+                            </fieldset>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary" id="btnSubmit">💾 Simpan Data</button>
+                            <button type="button" class="btn btn-outline" onclick="resetForm()">🔄 Reset</button>
+                            <button type="button" class="btn btn-outline" onclick="navigateTo('patients')">← Kembali</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL: EDIT PASIEN ==================== -->
+    <div id="editModal" class="modal-overlay" style="display:none;" onclick="closeModalOutside(event)">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Edit Data Pasien</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm" onsubmit="return handleEditSubmit(event)">
+                    <input type="hidden" id="modalEditId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nama Lengkap <span class="req">*</span></label>
+                            <input type="text" id="modalNama" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Umur <span class="req">*</span></label>
+                            <input type="number" id="modalUmur" required min="0" max="150">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Jenis Kelamin <span class="req">*</span></label>
+                            <select id="modalJK" required>
+                                <option value="Laki-laki">Laki-laki</option>
+                                <option value="Perempuan">Perempuan</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Nomor HP <span class="req">*</span></label>
+                            <input type="tel" id="modalHP" required pattern="^08[0-9]{8,13}$">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Alamat <span class="req">*</span></label>
+                        <textarea id="modalAlamat" required rows="2"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tanggal Kunjungan <span class="req">*</span></label>
+                            <input type="date" id="modalTgl" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="modalStatus">
+                                <option value="aktif">Aktif</option>
+                                <option value="selesai">Selesai</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Keluhan <span class="req">*</span></label>
+                        <textarea id="modalKeluhan" required rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Diagnosa <span class="req">*</span></label>
+                        <textarea id="modalDiagnosa" required rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Tindakan <span class="req">*</span></label>
+                        <textarea id="modalTindakan" required rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Obat</label>
+                        <textarea id="modalObat" rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Catatan</label>
+                        <textarea id="modalCatatan" rows="2"></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary">💾 Simpan Perubahan</button>
+                        <button type="button" class="btn btn-outline" onclick="closeEditModal()">Batal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: DETAIL / RIWAYAT PASIEN ==================== -->
+    <div id="detailModal" class="modal-overlay" style="display:none;" onclick="closeModalOutside(event)">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h3>Detail & Riwayat Pasien</h3>
+                <button class="modal-close" onclick="closeDetailModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="detailContent"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: TAMBAH KUNJUNGAN ==================== -->
+    <div id="visitModal" class="modal-overlay" style="display:none;" onclick="closeModalOutside(event)">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Tambah Kunjungan Baru</h3>
+                <button class="modal-close" onclick="closeVisitModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="visitForm" onsubmit="return handleAddVisit(event)">
+                    <input type="hidden" id="visitPatientId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tanggal Kunjungan <span class="req">*</span></label>
+                            <input type="date" id="visitTgl" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="visitStatus">
+                                <option value="aktif">Aktif</option>
+                                <option value="selesai">Selesai</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Keluhan <span class="req">*</span></label>
+                        <textarea id="visitKeluhan" required rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Diagnosa <span class="req">*</span></label>
+                        <textarea id="visitDiagnosa" required rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Tindakan <span class="req">*</span></label>
+                        <textarea id="visitTindakan" required rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Obat</label>
+                        <textarea id="visitObat" rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Catatan</label>
+                        <textarea id="visitCatatan" rows="2"></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary">💾 Simpan Kunjungan</button>
+                        <button type="button" class="btn btn-outline" onclick="closeVisitModal()">Batal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CONFIRM DIALOG ==================== -->
+    <div id="confirmDialog" class="modal-overlay" style="display:none;">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 id="confirmTitle">Konfirmasi</h3>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">Apakah Anda yakin?</p>
+                <div class="modal-actions">
+                    <button class="btn btn-danger" id="confirmYes">Ya, Hapus</button>
+                    <button class="btn btn-outline" onclick="closeConfirm()">Batal</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== NOTIFICATION TOAST ==================== -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

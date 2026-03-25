@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Database (auto-generated, jangan di-track)
+klinik.db
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor
+.vscode/
+*.swp
+*.swo
+
+# Logs
+npm-debug.log*
+*.log
